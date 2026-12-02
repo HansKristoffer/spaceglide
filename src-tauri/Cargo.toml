@@ -1,6 +1,6 @@
 [package]
 name = "spaceglide"
-version = "0.1.0"
+version = "0.2.0"
 description = "Snappy, reactive zoom-and-slide Space switching for macOS"
 authors = ["Hans Kristoffer"]
 edition = "2021"
