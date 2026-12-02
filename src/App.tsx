@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, Chip, Kbd, ScrollShadow } from "@heroui/react";
-import { AppShell } from "@hanskristoffer/taurio/react";
+import { Button, Chip, Kbd, ScrollShadow, Toast, toast } from "@heroui/react";
+import { AppShell, useAppUpdate, useAppVersion } from "@hanskristoffer/taurio/react";
+import { messageOf } from "@hanskristoffer/taurio/runtime";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -75,6 +76,21 @@ export default function App() {
   const [displays, setDisplays] = useState<DisplaySpaces[]>([]);
   const [diag, setDiag] = useState<Diagnostics | null>(null);
   const [clashes, setClashes] = useState<ShortcutClash[]>([]);
+  const version = useAppVersion();
+  const updater = useAppUpdate({ enabled: true });
+
+  useEffect(() => {
+    if (!updater.update) return;
+    const id = toast(`SpaceGlide ${updater.update.version} is ready.`, {
+      timeout: 0,
+      onClose: updater.dismiss,
+      actionProps: {
+        children: updater.installing ? "Installing…" : "Restart to install",
+        onPress: () => void updater.install().catch((e) => toast.danger(messageOf(e))),
+      },
+    });
+    return () => toast.close(id);
+  }, [updater.update, updater.installing, updater.install, updater.dismiss]);
 
   const refreshSystem = useCallback(async () => {
     const [d, g, c] = await Promise.all([
@@ -681,6 +697,24 @@ export default function App() {
                 >
                   <span className="sg-mono text-[12px]">{diag?.hotkeysRegistered ?? 0}</span>
                 </SettingRow>
+
+                <SettingRow
+                  title="Updates"
+                  description={`SpaceGlide ${version ? `v${version}` : "dev"} — automatic updates via GitHub Releases.`}
+                >
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    isDisabled={updater.status === "checking" || updater.installing}
+                    onPress={() => void updater.check()}
+                  >
+                    {updater.status === "checking"
+                      ? "Checking…"
+                      : updater.status === "latest"
+                        ? "Up to date"
+                        : "Check for updates"}
+                  </Button>
+                </SettingRow>
               </div>
 
               <div className="sg-section p-4 text-[12px] leading-relaxed text-[var(--muted)]">
@@ -697,6 +731,7 @@ export default function App() {
           )}
         </div>
       </ScrollShadow>
+      <Toast.Provider placement="bottom end" />
     </AppShell>
   );
 }

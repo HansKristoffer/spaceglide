@@ -1,1 +1,1 @@
-{"default":{"identifier":"default","description":"Default capability for SpaceGlide main window","local":true,"windows":["main"],"permissions":["core:default","core:window:allow-show","core:window:allow-set-focus","opener:default","dialog:default"]}}
+{"default":{"identifier":"default","description":"Default capability for SpaceGlide main window","local":true,"windows":["main"],"permissions":["core:default","core:window:allow-show","core:window:allow-set-focus","opener:default","dialog:default","updater:default","process:default"]}}
