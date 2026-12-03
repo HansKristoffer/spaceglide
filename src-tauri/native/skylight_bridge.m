@@ -289,7 +289,7 @@ static NSArray<NSDictionary *> *ParseSpacesList(NSDictionary *entry) {
         [out addObject:@{
             @"id": sid,
             @"type": @(spType),
-            @"isFullscreen": @(spType == 4),
+            @"isFullscreen": @((BOOL)(spType == 4)),
             @"uuid": uuid,
         }];
     }
@@ -1099,8 +1099,8 @@ char *sg_copy_diagnostics_json(void) {
             @"skylightLoaded": @(sLoaded),
             @"loadError": sLoadError ?: [NSNull null],
             @"macosVersion": osVer,
-            @"hasAccessibility": @(AXIsProcessTrusted()),
-            @"gestureTapRunning": @(sEventTap != NULL && CGEventTapIsEnabled(sEventTap)),
+            @"hasAccessibility": @((BOOL)AXIsProcessTrusted()),
+            @"gestureTapRunning": @((BOOL)(sEventTap != NULL && CGEventTapIsEnabled(sEventTap))),
             @"reduceMotion": @(NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion),
             @"macosSwitchOnActivate": @(sg_get_macos_switch_on_activate()),
             @"hotkeysRegistered": @(sHotKeyCount),
