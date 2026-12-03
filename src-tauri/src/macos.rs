@@ -221,7 +221,10 @@ pub fn get_displays() -> Vec<DisplaySpaces> {
     #[cfg(target_os = "macos")]
     {
         let raw = take_json_string(unsafe { sg_copy_displays_json() });
-        serde_json::from_str(&raw).unwrap_or_default()
+        serde_json::from_str(&raw).unwrap_or_else(|e| {
+            log::error!("Failed to decode displays: {e} ({raw})");
+            Vec::new()
+        })
     }
     #[cfg(not(target_os = "macos"))]
     {
@@ -233,9 +236,9 @@ pub fn get_diagnostics() -> Diagnostics {
     #[cfg(target_os = "macos")]
     {
         let raw = take_json_string(unsafe { sg_copy_diagnostics_json() });
-        serde_json::from_str(&raw).unwrap_or(Diagnostics {
+        serde_json::from_str(&raw).unwrap_or_else(|e| Diagnostics {
             skylight_loaded: false,
-            load_error: Some("Failed to decode diagnostics".to_string()),
+            load_error: Some(format!("Failed to decode diagnostics: {e} ({raw})")),
             macos_version: "unknown".to_string(),
             has_accessibility: false,
             gesture_tap_running: false,
