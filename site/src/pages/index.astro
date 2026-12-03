@@ -1,0 +1,848 @@
+---
+const REPO = "https://github.com/HansKristoffer/spaceglide";
+const RELEASES = `${REPO}/releases`;
+
+const features = [
+  {
+    eyebrow: "~10–30 ms to usable desktop",
+    title: "Active at frame 0",
+    body: "Native macOS waits for the Dock's slide to finish and then holds focus for another beat — roughly 600–900 ms before you can type or click. SpaceGlide makes the destination Space current at t = 0 ms, so input lands immediately even while the animation is still in flight.",
+  },
+  {
+    eyebrow: "CADisplayLink · 60 / 120 Hz",
+    title: "Zoom Glide & Depth Deck",
+    body: "Driven directly on hardware VSync using WindowServer Space transforms and alpha. Choose a 3-beat zoom-out → glide → zoom-in, a receding Depth Deck, a pure slide, cross-fade, or 0 ms instant — and dial speed, zoom depth, gap, and fade to taste.",
+  },
+  {
+    eyebrow: "Swipes, hotkeys & ⌘Tab",
+    title: "Works the way you already switch",
+    body: "Intercepts 3- and 4-finger trackpad swipes before the Dock starts its slow slide, registers global ⌃←/→ and ⌃1–9 shortcuts with conflict detection, and optionally follows ⌘Tab app switches across Spaces.",
+  },
+  {
+    eyebrow: "SIP enabled · No screen recording",
+    title: "No binary patching, ever",
+    body: "SpaceGlide talks to WindowServer through Apple's bridged Space operations with System Integrity Protection fully enabled. No kernel extensions, no Dock injection, and no Screen Recording permission required.",
+  },
+];
+
+// Resolved at build time so the download button always points at the latest DMG.
+let assets: { name: string; browser_download_url: string }[] = [];
+let version = "";
+try {
+  const token = process.env.GITHUB_TOKEN;
+  const res = await fetch(
+    "https://api.github.com/repos/HansKristoffer/spaceglide/releases/latest",
+    token ? { headers: { Authorization: `Bearer ${token}` } } : undefined,
+  );
+  if (res.ok) {
+    const release = await res.json();
+    assets = release.assets ?? [];
+    version = release.tag_name ?? "";
+  }
+} catch {
+  // Offline or rate-limited: fall back to the releases page.
+}
+const mac =
+  assets.find((a) => a.name.endsWith(".dmg"))?.browser_download_url ?? RELEASES;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SpaceGlide — snappy, reactive Space switching for macOS</title>
+    <meta
+      name="description"
+      content="Replace macOS's sluggish desktop switch with a VSync-locked zoom-out, glide, and zoom-in animation that is immediately reactive at frame 0. SIP stays enabled."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div class="glow" aria-hidden="true"></div>
+
+    <header>
+      <a class="wordmark" href="/">
+        <img src="/favicon.svg" alt="" width="28" height="28" />
+        SpaceGlide
+      </a>
+      <a class="source" href={REPO}>GitHub</a>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>Switch macOS Spaces without the wait.</h1>
+        <p class="lede">
+          SpaceGlide replaces macOS's sluggish desktop slide with a VSync-locked zoom-out, glide,
+          and zoom-in transition. Your new desktop is active at frame 0, so you can start typing or
+          clicking right away.
+        </p>
+
+        <div class="downloads">
+          <a class="btn" href={mac}>
+            <span>Download for macOS</span>
+            <small>Universal DMG · Apple silicon &amp; Intel</small>
+          </a>
+          <a class="btn secondary" href="#how-it-works">
+            <span>See how it works</span>
+            <small>SIP enabled · Signed &amp; notarized</small>
+          </a>
+        </div>
+
+        <p class="fineprint">
+          Free and open source. {version && <>{version} · </>}<a href={RELEASES}>All versions</a> ·
+          Signed and notarized by Apple. Runs on macOS 14 and later, with automatic updates built in.
+        </p>
+      </section>
+
+      <!-- Interactive live transition stage -->
+      <section class="shot">
+        <div class="demo-shell">
+          <div class="demo-bar">
+            <div class="demo-presets" role="group" aria-label="Transition preset">
+              <button type="button" class="pill active" data-preset="zoom-glide">Zoom Glide · 210 ms</button>
+              <button type="button" class="pill" data-preset="snap-zoom">Snap Zoom · 150 ms</button>
+              <button type="button" class="pill" data-preset="depth-deck">Depth Deck · 230 ms</button>
+              <button type="button" class="pill" data-preset="native">Native macOS · ~700 ms</button>
+            </div>
+            <div class="demo-actions">
+              <button type="button" class="icon-btn" id="demo-prev" aria-label="Previous desktop">←</button>
+              <button type="button" class="icon-btn primary" id="demo-next">Switch →</button>
+            </div>
+          </div>
+
+          <div class="demo-stage" id="demo-stage" tabindex="0" role="button" aria-label="Click to preview Space transition">
+            <div class="card" id="card-a"></div>
+            <div class="card" id="card-b"></div>
+          </div>
+
+          <div class="demo-foot">
+            <span id="demo-caption">Active at t = 0 ms · 10% zoom-out · 40% depth fade · hardware VSync</span>
+            <span class="kbd-hint">Click stage or press <kbd>←</kbd> <kbd>→</kbd></span>
+          </div>
+        </div>
+      </section>
+
+      <section class="features">
+        {
+          features.map((f) => (
+            <article>
+              <span class="eyebrow">{f.eyebrow}</span>
+              <h2>{f.title}</h2>
+              <p>{f.body}</p>
+            </article>
+          ))
+        }
+      </section>
+
+      <section class="flow" id="how-it-works">
+        <h2>Set up in a minute</h2>
+        <p class="lede">
+          SpaceGlide lives quietly in your menu bar showing the current Space number. Close the
+          settings window and it keeps running in the background.
+        </p>
+
+        <ol class="steps">
+          <li>
+            <span class="num">1</span>
+            <h3>Open SpaceGlide</h3>
+            <p>
+              Drag the app to Applications and launch it. Global keyboard shortcuts
+              (<code>⌃←</code>, <code>⌃→</code>, <code>⌃1–9</code>) work immediately with no
+              permissions required.
+            </p>
+          </li>
+          <li>
+            <span class="num">2</span>
+            <h3>Enable trackpad swipes</h3>
+            <p>
+              Grant Accessibility access in System Settings if you want 3- and 4-finger horizontal
+              swipes intercepted before the Dock starts its native slide.
+            </p>
+          </li>
+          <li>
+            <span class="num">3</span>
+            <h3>Dial in your motion</h3>
+            <p>
+              Pick <strong>Zoom Glide</strong>, <strong>Depth Deck</strong>, <strong>Slide</strong>,
+              or <strong>Instant</strong>, then tune speed (0–450 ms), zoom depth, gap, and depth
+              fade with a live preview.
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="trust">
+        <h2>Fast by design. Stays out of your way.</h2>
+        <p>
+          SpaceGlide runs 100% locally on your Mac with zero telemetry and no account. Its animation
+          math is evaluated on your display's exact VSync cadence via <code>CADisplayLink</code>,
+          and every transform and alpha value is cleanly reset on completion, interruption, or quit.
+        </p>
+        <p>
+          Because it uses Apple's bridged WindowServer operations rather than binary injection,
+          System Integrity Protection stays on and your windows, Mission Control, and full-screen
+          Spaces stay completely native.
+        </p>
+      </section>
+    </main>
+
+    <footer>
+      <a href={REPO}>GitHub</a>
+      <a href={RELEASES}>Releases</a>
+      <span>© {new Date().getFullYear()} SpaceGlide</span>
+    </footer>
+
+    <script>
+      const DESKTOPS = [
+        {
+          name: "Desktop 1 — Editor",
+          bg: "linear-gradient(135deg, #162238 0%, #223b66 55%, #2f5c9e 100%)",
+          accent: "#60a5fa",
+          tag: "src/motion.rs",
+        },
+        {
+          name: "Desktop 2 — Browser",
+          bg: "linear-gradient(135deg, #271745 0%, #442475 55%, #6538a3 100%)",
+          accent: "#c084fc",
+          tag: "github.com/HansKristoffer/spaceglide",
+        },
+        {
+          name: "Desktop 3 — Terminal",
+          bg: "linear-gradient(135deg, #0f292c 0%, #17494c 55%, #247570 100%)",
+          accent: "#34d399",
+          tag: "bun run check — 9/9 passed",
+        },
+      ];
+
+      const PRESETS = {
+        "zoom-glide": {
+          style: "zoom-slide",
+          duration: 210,
+          zoom: 0.1,
+          gap: 36,
+          fade: 0.4,
+          caption: "Active at t = 0 ms · 10% zoom-out · 40% depth fade · hardware VSync",
+        },
+        "snap-zoom": {
+          style: "zoom-slide",
+          duration: 150,
+          zoom: 0.08,
+          gap: 28,
+          fade: 0.3,
+          caption: "Active at t = 0 ms · 150 ms kinetic zoom-glide · zero post-slide lock",
+        },
+        "depth-deck": {
+          style: "depth-deck",
+          duration: 230,
+          zoom: 0.11,
+          gap: 0,
+          fade: 0.55,
+          caption: "Active at t = 0 ms · outgoing desktop recedes in Z while new card glides in",
+        },
+        native: {
+          style: "slide",
+          duration: 680,
+          zoom: 0,
+          gap: 0,
+          fade: 0,
+          caption: "Native macOS · ~450 ms Dock slide + ~230 ms input/focus lock before usable",
+        },
+      };
+
+      function cubicBezier(x, x1, y1, x2, y2) {
+        const c = Math.max(0, Math.min(1, x));
+        if (c <= 0) return 0;
+        if (c >= 1) return 1;
+        let t = c;
+        for (let i = 0; i < 8; i++) {
+          const u = 1 - t;
+          const sx = 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t;
+          const dx = 3 * u * u * x1 + 6 * u * t * (x2 - x1) + 3 * t * t * (1 - x2);
+          const err = sx - c;
+          if (Math.abs(err) < 1e-6 || Math.abs(dx) < 1e-6) break;
+          t = Math.max(0, Math.min(1, t - err / dx));
+        }
+        const u = 1 - t;
+        return 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t;
+      }
+
+      const remap = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
+      const smoothstep = (a, b, x) => {
+        const u = remap(x, a, b);
+        return u * u * (3 - 2 * u);
+      };
+
+      function zoomEnvelope(t) {
+        if (t <= 0 || t >= 1) return 0;
+        if (t < 0.28) return cubicBezier(t / 0.28, 0.16, 1, 0.3, 1);
+        if (t <= 0.54) return 1;
+        return 1 - cubicBezier((t - 0.54) / 0.46, 0.32, 0, 0.2, 1);
+      }
+
+      function renderCard(el, desktop) {
+        el.style.background = desktop.bg;
+        el.innerHTML = `
+          <div class="mini-bar">
+            <span>${desktop.name}</span>
+            <span class="mini-tag">${desktop.tag}</span>
+          </div>
+          <div class="mini-body">
+            <div class="mini-win">
+              <div class="dots"><i></i><i></i><i></i></div>
+              <div class="line w75"></div>
+              <div class="line w55"></div>
+              <div class="line w65" style="background:${desktop.accent};opacity:0.75"></div>
+            </div>
+            <div class="mini-side">
+              <div class="line w70"></div>
+              <div class="line w45"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      const stage = document.getElementById("demo-stage");
+      const cardA = document.getElementById("card-a");
+      const cardB = document.getElementById("card-b");
+      const caption = document.getElementById("demo-caption");
+
+      let currentIdx = 0;
+      let presetKey = "zoom-glide";
+      let rafId = null;
+
+      renderCard(cardA, DESKTOPS[0]);
+      cardB.style.opacity = "0";
+      cardB.style.pointerEvents = "none";
+
+      function setCardTransform(el, dx, scale, opacity) {
+        el.style.transform = `translate3d(${dx.toFixed(2)}px, 0, 0) scale(${scale.toFixed(4)})`;
+        el.style.opacity = opacity.toFixed(3);
+      }
+
+      function trigger(dir) {
+        if (rafId) cancelAnimationFrame(rafId);
+        const fromIdx = currentIdx;
+        const toIdx = (fromIdx + dir + DESKTOPS.length) % DESKTOPS.length;
+        currentIdx = toIdx;
+
+        const p = PRESETS[presetKey];
+        const w = stage.clientWidth || 960;
+        const gap = (p.gap / 1512) * w;
+
+        renderCard(cardA, DESKTOPS[fromIdx]);
+        renderCard(cardB, DESKTOPS[toIdx]);
+
+        const start = performance.now();
+        function frame(now) {
+          const t = Math.min(1, (now - start) / p.duration);
+          if (t >= 1) {
+            renderCard(cardA, DESKTOPS[toIdx]);
+            setCardTransform(cardA, 0, 1, 1);
+            setCardTransform(cardB, 0, 1, 0);
+            rafId = null;
+            return;
+          }
+
+          if (p.style === "zoom-slide") {
+            const env = zoomEnvelope(t);
+            const slide = cubicBezier(remap(t, 0.06, 0.9), 0.32, 0.72, 0, 1);
+            const oScale = 1 - p.zoom * env * (1 + smoothstep(0.35, 1, t) * 0.18);
+            const nScale = 1 - p.zoom * env;
+            const stride = 0.5 * (oScale + nScale) * w + gap * env;
+            const oAlpha = 1 - p.fade * smoothstep(0.18, 0.88, t);
+            const nAlpha = 1 - p.fade * 0.65 * (1 - smoothstep(0.04, 0.52, t));
+            setCardTransform(cardA, -dir * slide * stride, oScale, oAlpha);
+            setCardTransform(cardB, dir * (1 - slide) * stride, nScale, nAlpha);
+          } else if (p.style === "depth-deck") {
+            const slide = cubicBezier(t, 0.32, 0.72, 0, 1);
+            const recede = cubicBezier(t, 0.22, 1, 0.36, 1);
+            const oScale = 1 - p.zoom * 1.25 * recede;
+            const nScale = 1 - p.zoom * 0.45 * (1 - slide);
+            const oAlpha = 1 - p.fade * smoothstep(0.05, 0.85, t);
+            const nAlpha = 1 - p.fade * 0.45 * (1 - smoothstep(0, 0.4, t));
+            setCardTransform(cardA, -dir * recede * w * 0.26, oScale, oAlpha);
+            setCardTransform(cardB, dir * (1 - slide) * w, nScale, nAlpha);
+          } else {
+            const slide = cubicBezier(t, 0.42, 0, 0.58, 1);
+            setCardTransform(cardA, -dir * slide * w, 1, 1);
+            setCardTransform(cardB, dir * (1 - slide) * w, 1, 1);
+          }
+          rafId = requestAnimationFrame(frame);
+        }
+        rafId = requestAnimationFrame(frame);
+      }
+
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          presetKey = btn.dataset.preset;
+          document.querySelectorAll("[data-preset]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          caption.textContent = PRESETS[presetKey].caption;
+          trigger(1);
+        });
+      });
+
+      document.getElementById("demo-prev").addEventListener("click", () => trigger(-1));
+      document.getElementById("demo-next").addEventListener("click", () => trigger(1));
+      stage.addEventListener("click", () => trigger(1));
+      stage.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowLeft") trigger(-1);
+        if (e.key === "ArrowRight" || e.key === " ") {
+          e.preventDefault();
+          trigger(1);
+        }
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  :root {
+    --fg: #1d1d1f;
+    --fg-2: #6e6e73;
+    --fg-3: #a1a1a6;
+    --card: #fff;
+    --line: #ececef;
+    --chip: #f1f1f3;
+    --bg: #f2f2f7;
+    --primary: #111113;
+    --primary-fg: #fff;
+    --radius-card: 14px;
+    --radius: 10px;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.08);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", sans-serif;
+    color-scheme: light dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fg: #f5f5f7;
+      --fg-2: rgba(235, 235, 245, 0.62);
+      --fg-3: rgba(235, 235, 245, 0.38);
+      --card: #1c1c1e;
+      --line: #2c2c2e;
+      --chip: #2c2c2e;
+      --bg: #0d0d0f;
+      --primary: #f5f5f7;
+      --primary-fg: #111113;
+    }
+  }
+
+  :global(body) {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+
+  .glow {
+    position: fixed;
+    inset: -20vh -10vw auto;
+    height: 80vh;
+    background:
+      radial-gradient(45vw 45vh at 25% 30%, rgba(120, 165, 235, 0.45), transparent 70%),
+      radial-gradient(40vw 40vh at 72% 10%, rgba(165, 145, 245, 0.28), transparent 70%);
+    filter: blur(40px);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  header,
+  main,
+  footer {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 17px;
+    letter-spacing: -0.01em;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .source,
+  .fineprint a,
+  footer a {
+    color: var(--fg-2);
+  }
+
+  .source {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .source:hover,
+  .fineprint a:hover,
+  footer a:hover {
+    color: var(--fg);
+  }
+
+  .hero {
+    padding: 64px 0 44px;
+    max-width: 760px;
+  }
+
+  h1 {
+    font-size: clamp(38px, 6.5vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    font-weight: 600;
+    margin: 0 0 20px;
+  }
+
+  .lede {
+    font-size: clamp(17px, 2.2vw, 21px);
+    color: var(--fg-2);
+    margin: 0 0 36px;
+    max-width: 62ch;
+  }
+
+  .downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .btn {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 22px;
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: var(--primary-fg);
+    box-shadow: var(--shadow-card);
+    transition:
+      transform 0.15s ease,
+      opacity 0.15s ease;
+  }
+
+  .btn.secondary {
+    background: var(--card);
+    color: var(--fg);
+  }
+
+  .btn:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
+  }
+
+  .btn span {
+    font-weight: 600;
+    font-size: 16px;
+  }
+
+  .btn small {
+    font-size: 12px;
+    opacity: 0.65;
+  }
+
+  .fineprint {
+    margin-top: 20px;
+    font-size: 13px;
+    color: var(--fg-3);
+    max-width: 64ch;
+  }
+
+  /* Interactive hero showcase */
+  .shot {
+    padding: 8px 0 64px;
+  }
+
+  .demo-shell {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+    padding: 16px;
+  }
+
+  .demo-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .demo-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill,
+  .icon-btn {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    border: 1px solid var(--line);
+    background: var(--chip);
+    color: var(--fg);
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 0.12s ease, transform 0.12s ease;
+  }
+
+  .pill.active,
+  .icon-btn.primary {
+    background: var(--primary);
+    color: var(--primary-fg);
+    border-color: transparent;
+  }
+
+  .pill:hover,
+  .icon-btn:hover {
+    opacity: 0.9;
+  }
+
+  .demo-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .demo-stage {
+    position: relative;
+    height: clamp(240px, 38vw, 390px);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #080a0f;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .card {
+    position: absolute;
+    inset: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    will-change: transform, opacity;
+  }
+
+  :global(.mini-bar) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 14px;
+    background: rgba(0, 0, 0, 0.28);
+    color: rgba(255, 255, 255, 0.86);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  :global(.mini-tag) {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+    opacity: 0.72;
+  }
+
+  :global(.mini-body) {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 14px;
+    padding: 18px;
+    height: calc(100% - 34px);
+    box-sizing: border-box;
+  }
+
+  :global(.mini-win),
+  :global(.mini-side) {
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(0, 0, 0, 0.28);
+    padding: 14px;
+    backdrop-filter: blur(8px);
+  }
+
+  :global(.mini-side) {
+    background: rgba(255, 255, 255, 0.08);
+    height: 62%;
+  }
+
+  :global(.dots) {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  :global(.dots i) {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.35);
+    display: block;
+  }
+
+  :global(.line) {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    margin-bottom: 10px;
+  }
+
+  :global(.w75) { width: 75%; }
+  :global(.w70) { width: 70%; }
+  :global(.w65) { width: 65%; }
+  :global(.w55) { width: 55%; }
+  :global(.w45) { width: 45%; }
+
+  .demo-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--fg-2);
+  }
+
+  .kbd-hint kbd {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--line);
+    background: var(--chip);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 11px;
+  }
+
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 16px;
+    padding-bottom: 48px;
+  }
+
+  .features article {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    padding: 22px 24px 24px;
+  }
+
+  .eyebrow {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg-3);
+    margin-bottom: 8px;
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  h2 {
+    font-size: 19px;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+
+  .features p {
+    margin: 0;
+    color: var(--fg-2);
+    font-size: 15px;
+  }
+
+  .flow {
+    padding: 24px 0 8px;
+    scroll-margin-top: 24px;
+  }
+
+  .flow h2,
+  .trust h2 {
+    font-size: clamp(24px, 3.5vw, 32px);
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+
+  .flow .lede {
+    margin-bottom: 36px;
+  }
+
+  .flow strong {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 24px;
+    margin: 0 0 28px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps li {
+    border-top: 2px solid var(--line);
+    padding-top: 16px;
+  }
+
+  .num {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg-3);
+    margin-bottom: 6px;
+  }
+
+  .steps h3 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0 0 6px;
+  }
+
+  .steps p {
+    margin: 0;
+    color: var(--fg-2);
+    font-size: 15px;
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+    font-size: 0.92em;
+  }
+
+  .trust {
+    padding: 56px 0 72px;
+    max-width: 62ch;
+  }
+
+  .trust p {
+    color: var(--fg-2);
+    margin: 0 0 12px;
+  }
+
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: center;
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+    padding-bottom: 48px;
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+</style>

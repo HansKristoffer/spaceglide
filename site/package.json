@@ -1,0 +1,14 @@
+{
+  "name": "spaceglide-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy": "astro build && bunx wrangler pages deploy"
+  },
+  "dependencies": {
+    "astro": "^5.7.0"
+  }
+}
