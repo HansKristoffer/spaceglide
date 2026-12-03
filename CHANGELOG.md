@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0](https://github.com/HansKristoffer/spaceglide/compare/v0.2.0...v0.3.0) (2026-12-03)
+
+
+### Features
+
+* **site:** add Astro landing page matching Agentgate ([8aec1ba](https://github.com/HansKristoffer/spaceglide/commit/8aec1ba52f922a7dbd1258cdea9a21d5c1baa82d))
+
+
+### Bug Fixes
+
+* show real permission and Space state in diagnostics ([#3](https://github.com/HansKristoffer/spaceglide/issues/3)) ([962967c](https://github.com/HansKristoffer/spaceglide/commit/962967c71cfbcc01ba5a4138cdaf904ee4574e5f))
+
 ## [0.2.0](https://github.com/HansKristoffer/spaceglide/compare/v0.1.0...v0.2.0) (2026-12-02)
 
 
